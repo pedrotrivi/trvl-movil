@@ -1,0 +1,18 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/gen
+*.log
+.DS_Store
+build_apk_elevated.ps1
+
+# Secretos y datos locales. Nunca van al repositorio.
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+*.keystore
+keystore.properties
+*.sqlite
+*.sqlite-journal

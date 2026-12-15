@@ -1,0 +1,50 @@
+[package]
+name = "trvideos"
+version = "0.1.0"
+description = "TRVideos — reproductor 4K HDR móvil (AndroidX Media3 / ExoPlayer)"
+edition = "2021"
+rust-version = "1.77"
+
+# Tauri v2 requiere un crate tipo librería para Android/iOS (`npx tauri android init`
+# enlaza contra `trvideos_lib`). El binario de escritorio sigue en `src/main.rs`.
+[lib]
+name = "trvideos_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+indexmap = "2"
+ureq = "2"
+# Sin dependencias exclusivas de escritorio: ni `windows`, ni `winapi`, ni
+# `tauri-plugin-libmpv`, ni `keyring` con `windows-native`.
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "stream"] }
+tokio = { version = "1", features = ["macros", "time"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+aes = "0.8"
+ctr = "0.9"
+cipher = "0.4"
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+base64 = "0.22"
+flate2 = "1"
+tar = "0.4"
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[dev-dependencies]
+# Runtime mínimo para las pruebas `--ignored` que llaman a la API real.
+tokio = { version = "1", features = ["rt", "macros", "time"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+# Binario de escritorio (para `tauri dev` / `tauri build` en el host de desarrollo).
+[[bin]]
+name = "trvideos"
+path = "src/main.rs"
