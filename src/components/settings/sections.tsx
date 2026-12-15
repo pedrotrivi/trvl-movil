@@ -6,6 +6,7 @@ import { errorMessage, tauriAvailable } from "../../lib/tauri";
 import {
   catalogAuthStatus,
   hasCredentials,
+  pickCatalogFile,
   setCatalogAuth,
   type CatalogAuthStatus,
 } from "../../services/catalog";
@@ -852,6 +853,7 @@ function NebulaCatalogCard() {
   const clearNebula = useCatalogStore((state) => state.clearNebula);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     let unlisten: UnlistenFn | undefined;
@@ -868,7 +870,21 @@ function NebulaCatalogCard() {
     };
   }, []);
 
-  const current = nebula ?? { enabled: false, resolverUrl: "" };
+  const current = nebula ?? { enabled: false, syncJsonPath: "", resolverUrl: "" };
+
+  const pickFile = async () => {
+    setPicking(true);
+    try {
+      const path = await pickCatalogFile();
+      if (!path) return;
+      await patch({ nebula: { ...current, enabled: true, syncJsonPath: path } });
+      setStatus("Archivo listo. Pulsa Sincronizar.");
+    } catch (error) {
+      useSettingsStore.setState({ error: errorMessage(error, "no pude abrir el archivo") });
+    } finally {
+      setPicking(false);
+    }
+  };
 
   const sync = async () => {
     setBusy(true);
@@ -901,6 +917,22 @@ function NebulaCatalogCard() {
           label="Nebula"
           onChange={(enabled) => void patch({ nebula: { ...current, enabled } })}
         />
+      </div>
+      <div className="mb-3">
+        <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">
+          sync.json
+        </span>
+        <p className="truncate font-mono text-[10.5px] text-white/45">
+          {current.syncJsonPath || "El catálogo que trae la app"}
+        </p>
+        <button
+          type="button"
+          onClick={() => void pickFile()}
+          disabled={picking}
+          className="mt-2 flex h-11 w-full items-center justify-center rounded-xl border border-indigo-400/35 bg-indigo-500/20 text-[13px] font-semibold text-white transition active:bg-indigo-500/35 disabled:opacity-40"
+        >
+          {picking ? "Abriendo…" : "Buscar archivo"}
+        </button>
       </div>
       <label className="mb-3 block">
         <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">
@@ -1476,7 +1508,7 @@ export function AboutSection() {
     <section>
       <SectionHeader
         title="Acerca de"
-        description="TRVideos: reproductor 4K HDR con Media3/ExoPlayer, catálogo TMDB y resolución de magnets vía AllDebrid, Real-Debrid o TorBox."
+        description="Nebula: reproductor 4K HDR con Media3/ExoPlayer, catálogo TMDB y resolución de magnets vía AllDebrid, Real-Debrid o TorBox."
       />
 
       <Card>

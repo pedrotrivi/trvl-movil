@@ -105,6 +105,8 @@ pub fn factory_addons() -> Vec<ExtraAddon> {
 #[serde(default, rename_all = "camelCase")]
 pub struct NebulaSettings {
     pub enabled: bool,
+    /// Ruta local a `sync.json`. Vacío = el catálogo embebido en la app.
+    pub sync_json_path: String,
     /// Vacío = el resolver del catálogo embebido.
     pub resolver_url: String,
 }
@@ -113,6 +115,7 @@ impl Default for NebulaSettings {
     fn default() -> Self {
         Self {
             enabled: false,
+            sync_json_path: String::new(),
             resolver_url: String::new(),
         }
     }
@@ -416,6 +419,8 @@ impl Settings {
         // Un guardado del webview no debe rebajar la versión: eso volvería a
         // aplicar migraciones ya hechas en el siguiente arranque.
         self.version = SETTINGS_VERSION;
+        self.nebula.sync_json_path = self.nebula.sync_json_path.trim().to_string();
+        self.nebula.resolver_url = self.nebula.resolver_url.trim().to_string();
         self.player.cache_mib = self.player.cache_mib.clamp(CACHE_MIN_MIB, CACHE_MAX_MIB);
         self.player.audio_lang = clean_list(&self.player.audio_lang, DEFAULT_AUDIO_LANG);
         self.player.sub_lang = clean_list(&self.player.sub_lang, DEFAULT_SUB_LANG);

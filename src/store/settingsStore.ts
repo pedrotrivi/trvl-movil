@@ -73,6 +73,8 @@ export interface Settings {
   catalogs: CatalogProfile[];
   nebula: {
     enabled: boolean;
+    /** Ruta local al sync.json. Vacío = el catálogo que trae la app. */
+    syncJsonPath: string;
     resolverUrl: string;
   };
 }
@@ -172,7 +174,7 @@ export const defaultSettings: Settings = {
   // su URL y su `apikey` viven solo en el binario, nunca en este bundle. Aquí
   // la lista arranca vacía y el backend la rellena al cargar los ajustes.
   catalogs: [],
-  nebula: { enabled: false, resolverUrl: "" },
+  nebula: { enabled: false, syncJsonPath: "", resolverUrl: "" },
 };
 
 const emptySecret = (id: SecretId): SecretStatus => ({

@@ -15,9 +15,21 @@ fn db_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
     Ok(dir.join("catalog.sqlite"))
 }
 
-fn boot_and_override(app: &AppHandle) -> (serde_json::Value, String) {
+fn boot_and_override(app: &AppHandle) -> Result<(serde_json::Value, String), String> {
     let settings = crate::settings::load(app);
-    (embedded_boot(), settings.nebula.resolver_url)
+    let boot = load_boot(&settings)?;
+    Ok((boot, settings.nebula.resolver_url))
+}
+
+/// `sync.json` elegido en Ajustes. Sin ruta se usa el catálogo que viaja en la app.
+fn load_boot(settings: &crate::settings::Settings) -> Result<serde_json::Value, String> {
+    let path = settings.nebula.sync_json_path.trim();
+    if path.is_empty() {
+        return Ok(embedded_boot());
+    }
+    let text = std::fs::read_to_string(path)
+        .map_err(|err| format!("no pude leer «{path}»: {err}"))?;
+    serde_json::from_str(&text).map_err(|err| format!("el archivo no es un JSON válido: {err}"))
 }
 
 #[tauri::command]
@@ -27,7 +39,7 @@ pub async fn nebula_refresh_catalog(app: AppHandle) -> Result<SyncSummary, Strin
         return Err("Activa Nebula en Ajustes → Catálogo".into());
     }
     let path = db_path(&app)?;
-    let (boot, _) = boot_and_override(&app);
+    let (boot, _) = boot_and_override(&app)?;
     let app_progress = app.clone();
     refresh(&path, &boot, |text| {
         let _ = app_progress.emit("nebula-progress", text);
@@ -51,7 +63,7 @@ pub async fn nebula_title_sources(app: AppHandle, tmdb_id: i64) -> Result<String
 #[tauri::command]
 pub async fn nebula_resolve_uri(app: AppHandle, uri: String) -> Result<ResolveResult, String> {
     let public_id = public_id_from_ref(&uri).ok_or_else(|| "no es una referencia nebula://".to_string())?;
-    let (boot, override_url) = boot_and_override(&app);
+    let (boot, override_url) = boot_and_override(&app)?;
     let config = config_from_boot(&boot, &override_url);
     resolve_public_link(&public_id, &config).await
 }

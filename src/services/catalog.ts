@@ -52,6 +52,17 @@ export async function setCatalogAuth(
   });
 }
 
+/**
+ * Abre el selector del sistema y devuelve la ruta del JSON.
+ * `null` si el usuario cancela.
+ */
+export async function pickCatalogFile(): Promise<string | null> {
+  if (!tauriAvailable()) {
+    throw new Error("Abre la app en el teléfono para elegir un archivo.");
+  }
+  return invoke<string | null>("catalog_pick_file");
+}
+
 /** ¿Este catálogo necesita credenciales para leerse? */
 export const hasCredentials = (status: CatalogAuthStatus | undefined): boolean =>
   status?.apikey.configured === true || status?.token.configured === true;

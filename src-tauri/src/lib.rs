@@ -1,4 +1,4 @@
-//! Núcleo del backend de TRVideos móvil.
+//! Núcleo del backend de Nebula móvil.
 //!
 //! `run()` monta la app Tauri v2 y registra los comandos que consume el
 //! frontend. En Android este crate se compila como `staticlib`/`cdylib` y
@@ -293,7 +293,7 @@ async fn probe_stream(url: &str) -> Result<(), ProbeFailure> {
     let response = client
         .get(url)
         .header(reqwest::header::RANGE, "bytes=0-63")
-        .header(reqwest::header::USER_AGENT, "TRVideos/0.1")
+        .header(reqwest::header::USER_AGENT, "Nebula/0.1")
         .send()
         .await
         .map_err(|err| {
@@ -828,6 +828,58 @@ async fn player_network_status(app: AppHandle) -> Result<NetworkStatus, String> 
     {
         let _ = app;
         Ok(NetworkStatus { cellular: false, unmetered: true })
+    }
+}
+
+/// Abre el selector de archivos y devuelve la ruta del JSON elegido.
+///
+/// En Android se copia al almacenamiento privado: un `content://` del
+/// selector no se puede volver a abrir al recargar el catálogo. Cancelar
+/// devuelve `None`.
+#[tauri::command]
+async fn catalog_pick_file(app: AppHandle) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let value = media3::call_async(&app, "pickCatalog", serde_json::json!({})).await?;
+        let path = value
+            .get("path")
+            .and_then(|item| item.as_str())
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .map(str::to_string);
+        return Ok(path);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        pick_json_dialog()
+    }
+}
+
+/// Selector nativo en el host de desarrollo (el móvil usa el de Android).
+#[cfg(not(target_os = "android"))]
+fn pick_json_dialog() -> Result<Option<String>, String> {
+    #[cfg(windows)]
+    {
+        let output = std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-STA",
+                "-Command",
+                "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = 'JSON (*.json)|*.json|Todos los archivos (*.*)|*.*'; $d.Title = 'Catálogo JSON'; if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) }",
+            ])
+            .output()
+            .map_err(|err| format!("no pude abrir el selector: {err}"))?;
+        if !output.status.success() {
+            let detail = String::from_utf8_lossy(&output.stderr);
+            return Err(format!("no pude abrir el selector: {}", detail.trim()));
+        }
+        let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        return Ok(if path.is_empty() { None } else { Some(path) });
+    }
+    #[cfg(not(windows))]
+    {
+        Err("elige el archivo desde el teléfono".into())
     }
 }
 
@@ -1457,6 +1509,7 @@ pub fn run() {
             player_bridge::player_set_sub_delay,
             player_bridge::player_set_resize,
             catalog_load,
+            catalog_pick_file,
             library_load,
             library_save,
             settings_get,

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capacidades por defecto de TRVideos móvil (sin controles de ventana de escritorio ni libmpv)",
+  "description": "Capacidades por defecto de Nebula móvil (sin controles de ventana de escritorio ni libmpv)",
   "windows": ["main"],
   "permissions": [
     "core:default"

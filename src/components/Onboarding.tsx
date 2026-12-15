@@ -68,7 +68,7 @@ export function Onboarding() {
                   Tu cine en casa, sin cuentas obligatorias
                 </h1>
                 <p className="mt-2 text-[12.5px] leading-relaxed text-white/50">
-                  TRVideos es un reproductor 4K HDR con Media3/ExoPlayer, catálogo de TMDB y resolución de magnets.
+                  Nebula es un reproductor 4K HDR con Media3/ExoPlayer, catálogo de TMDB y resolución de magnets.
                   Puedes empezar sin conectar nada y hacerlo luego desde Ajustes.
                 </p>
                 <div className="mt-4 space-y-2.5">
