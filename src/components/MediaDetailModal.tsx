@@ -43,6 +43,9 @@ import {
   StarIcon,
 } from "./Icons";
 
+/** Referencia estable: un `[]` nuevo en el selector de Zustand re-renderiza sin parar. */
+const NO_NEBULA_SOURCES: CatalogSource[] = [];
+
 const qualityText = (source: CatalogSource): string =>
   source.quality === "4K Remux" ? "4K REMUX" : source.quality.toUpperCase();
 
@@ -363,7 +366,7 @@ export function MediaDetailModal() {
   }, [detail]);
 
   const nebulaSources = useCatalogStore((state) =>
-    detail ? state.nebulaByTmdb[detail.tmdbId] ?? [] : [],
+    detail ? (state.nebulaByTmdb[detail.tmdbId] ?? NO_NEBULA_SOURCES) : NO_NEBULA_SOURCES,
   );
   const loadNebulaTitle = useCatalogStore((state) => state.loadNebulaTitle);
   const sources = useMemo(() => {
